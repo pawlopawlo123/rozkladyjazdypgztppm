@@ -1,0 +1,30 @@
+{
+  "id": "./",
+  "name": "Rozkłady jazdy PGZTPPM",
+  "short_name": "Rozkłady PGZTPPM",
+  "description": "Rozkłady jazdy linii P01–P18 Powiatu Mińskiego",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#eef2f7",
+  "theme_color": "#0b5cad",
+  "orientation": "any",
+  "categories": [
+    "travel"
+  ],
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

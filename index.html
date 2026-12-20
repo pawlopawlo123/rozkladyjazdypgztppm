@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0b5cad">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Rozkłady PGZTPPM">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/image-1.png">
+<link rel="apple-touch-icon" href="assets/image-2.png">
+<title>Rozkłady jazdy PGZTPPM</title>
+<style>
+:root{
+  --bg:#eef2f7; --card:#ffffff; --ink:#14202e; --muted:#5b6b7c; --line:#d7e0ea;
+  --accent:#0b5cad; --accent-ink:#ffffff; --badge:#f5a800; --badge-ink:#1c1500;
+  --shadow:0 1px 3px rgba(16,42,72,.10); --docbg:#dfe6ee;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0c1219; --card:#16202c; --ink:#e9f0f7; --muted:#9db0c3; --line:#27374a;
+    --accent:#2f8fe0; --accent-ink:#ffffff; --badge:#f5a800; --badge-ink:#1c1500;
+    --shadow:none; --docbg:#101922;
+  }
+}
+*{box-sizing:border-box}
+html{overscroll-behavior:none}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+  overscroll-behavior-y:none}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px}
+.wrap{max-width:860px;margin:0 auto;padding:14px 14px 28px}
+.wrap.wide{max-width:1180px}
+h1{font-size:21px;line-height:1.25;margin:2px 0 14px}
+.line-list{display:flex;flex-direction:column;gap:9px}
+.line-card{display:flex;align-items:center;gap:13px;width:100%;text-align:left;
+  background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;box-shadow:var(--shadow)}
+.line-card:active{border-color:var(--accent)}
+.badge{flex:0 0 auto;min-width:58px;text-align:center;background:var(--badge);color:var(--badge-ink);
+  font-weight:800;font-size:19px;letter-spacing:.3px;padding:7px 8px;border-radius:8px}
+.line-main{flex:1 1 auto;min-width:0}
+.line-route{font-weight:650;font-size:15.5px;line-height:1.35}
+.line-meta{color:var(--muted);font-size:12.5px;margin-top:3px;line-height:1.4}
+.chev{flex:0 0 auto;color:var(--muted);font-size:22px;line-height:1}
+/* detail: rozkład PDF */
+.detail-head{background:var(--bg);
+  padding:10px 0 10px;margin:-14px 0 6px}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--accent);
+  font-weight:700;font-size:15px;padding:4px 8px 4px 0;min-height:40px}
+.detail-title{display:flex;align-items:center;gap:12px;margin-top:2px}
+.detail-title h1{margin:0;font-size:19px}
+.pages{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.page-link{display:block;-webkit-tap-highlight-color:transparent}
+.pdf-img{display:block;width:100%;height:auto;background:#fff;border:1px solid var(--line);
+  border-radius:10px;box-shadow:0 2px 10px rgba(16,42,72,.18)}
+.pdf-error{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+  background:#fff;color:#5b6b7c;aspect-ratio:2339/1653;font-size:15px;text-align:center;padding:20px;
+  border:1px solid var(--line);border-radius:10px}
+.pdf-error button{background:var(--accent);color:var(--accent-ink);font-weight:750;
+  border-radius:10px;padding:0 18px;min-height:44px}
+@media (max-width:699px){
+  .wrap.wide{padding-left:8px;padding-right:8px}
+}
+@media (min-width:700px){
+  .wrap{padding:22px 20px 36px}
+  .line-list{display:grid;grid-template-columns:1fr 1fr;gap:11px}
+  h1{font-size:24px}
+  .detail-head{margin-top:-22px}
+}
+/* podgląd zdjęcia na cały ekran (bez przechodzenia na inną stronę) */
+.viewer{position:fixed;inset:0;z-index:50;background:#0a0e13;display:flex;
+  align-items:center;justify-content:center;overflow:hidden;
+  touch-action:none;-webkit-tap-highlight-color:transparent}
+.viewer-img{position:absolute;left:0;top:0;display:block;max-width:none;max-height:none;
+  background:#fff;
+  user-select:none;-webkit-user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+.viewer-img.anim{transition:width .25s ease,height .25s ease,transform .25s ease}
+.viewer-close{position:absolute;top:max(env(safe-area-inset-top,0px),12px);right:12px;z-index:2;
+  background:rgba(20,32,46,.85);color:#fff;font-weight:700;font-size:15px;
+  border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:0 18px;min-height:44px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<section class="wrap wide detail" id="detail-P01" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P01</span><h1>Mińsk Mazowiecki Dw. PKP – Cisówka-Pętla (przez Cygankę)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-3.png" target="_blank" rel="noopener" aria-label="Rozkład linii P01, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-3.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P01 z powiatminski.pl"></a><a class="page-link" href="assets/image-4.png" target="_blank" rel="noopener" aria-label="Rozkład linii P01, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-4.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P01 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P02" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P02</span><h1>Okuniew – Rynia / Dobre-Rynek (przez Stanisławów)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-5.png" target="_blank" rel="noopener" aria-label="Rozkład linii P02, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-5.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P02 z powiatminski.pl"></a><a class="page-link" href="assets/image-6.png" target="_blank" rel="noopener" aria-label="Rozkład linii P02, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-6.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P02 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P03" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P03</span><h1>Okuniew – Michałów-Pętla (przez Halinów)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-7.png" target="_blank" rel="noopener" aria-label="Rozkład linii P03, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-7.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P03 z powiatminski.pl"></a><a class="page-link" href="assets/image-8.png" target="_blank" rel="noopener" aria-label="Rozkład linii P03, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-8.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P03 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P04" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P04</span><h1>Mińsk Mazowiecki Dw. PKP – Wólka Piecząca (przez Rządzę)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-9.png" target="_blank" rel="noopener" aria-label="Rozkład linii P04, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-9.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P04 z powiatminski.pl"></a><a class="page-link" href="assets/image-10.png" target="_blank" rel="noopener" aria-label="Rozkład linii P04, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-10.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P04 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P05" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P05</span><h1>Mińsk Mazowiecki Dw. PKP – Nowy Starogród (przez Siennicę)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-11.png" target="_blank" rel="noopener" aria-label="Rozkład linii P05, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-11.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P05 z powiatminski.pl"></a><a class="page-link" href="assets/image-12.png" target="_blank" rel="noopener" aria-label="Rozkład linii P05, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-12.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P05 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P06" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P06</span><h1>Mińsk Mazowiecki Dw. PKP – PKP Cisie (przez Dębe Wielkie)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-13.png" target="_blank" rel="noopener" aria-label="Rozkład linii P06, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-13.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P06 z powiatminski.pl"></a><a class="page-link" href="assets/image-14.png" target="_blank" rel="noopener" aria-label="Rozkład linii P06, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-14.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P06 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P07" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P07</span><h1>Mińsk Mazowiecki Dw. PKP – Dobre-Rynek (przez Czarnogłów)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-15.png" target="_blank" rel="noopener" aria-label="Rozkład linii P07, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-15.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P07 z powiatminski.pl"></a><a class="page-link" href="assets/image-16.png" target="_blank" rel="noopener" aria-label="Rozkład linii P07, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-16.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P07 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P08" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P08</span><h1>Mińsk Mazowiecki Dw. PKP – Garczyn Mały / Kałuszyn Pocztowa (przez Leonów)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-17.png" target="_blank" rel="noopener" aria-label="Rozkład linii P08, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-17.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P08 z powiatminski.pl"></a><a class="page-link" href="assets/image-18.png" target="_blank" rel="noopener" aria-label="Rozkład linii P08, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-18.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P08 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P09" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P09</span><h1>Mińsk Mazowiecki Dw. PKP – Pęclin (przez Dębe Wielkie)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-19.png" target="_blank" rel="noopener" aria-label="Rozkład linii P09, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-19.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P09 z powiatminski.pl"></a><a class="page-link" href="assets/image-20.png" target="_blank" rel="noopener" aria-label="Rozkład linii P09, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-20.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P09 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P10" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P10</span><h1>Mińsk Mazowiecki Dw. PKP – Dębowce / Redzyńskie / Latowicz / Podskwarne (przez Zglechów)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-21.png" target="_blank" rel="noopener" aria-label="Rozkład linii P10, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-21.png" width="4600" height="3254" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P10 z powiatminski.pl"></a><a class="page-link" href="assets/image-22.png" target="_blank" rel="noopener" aria-label="Rozkład linii P10, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-22.png" width="4600" height="3254" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P10 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P11" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P11</span><h1>Mińsk Mazowiecki Dw. PKP – Dobre-Rynek (przez Mistów)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-23.png" target="_blank" rel="noopener" aria-label="Rozkład linii P11, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-23.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P11 z powiatminski.pl"></a><a class="page-link" href="assets/image-24.png" target="_blank" rel="noopener" aria-label="Rozkład linii P11, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-24.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P11 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P12" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P12</span><h1>Mińsk Mazowiecki Dw. PKP – Wołomin Dw. PKP / Stanisławów-Rynek (przez Brzóze)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-25.png" target="_blank" rel="noopener" aria-label="Rozkład linii P12, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-25.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P12 z powiatminski.pl"></a><a class="page-link" href="assets/image-26.png" target="_blank" rel="noopener" aria-label="Rozkład linii P12, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-26.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P12 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P13" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P13</span><h1>Mińsk Mazowiecki Dw. PKP – Kałuszyn Pocztowa (przez Mrozy)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-27.png" target="_blank" rel="noopener" aria-label="Rozkład linii P13, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-27.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P13 z powiatminski.pl"></a><a class="page-link" href="assets/image-28.png" target="_blank" rel="noopener" aria-label="Rozkład linii P13, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-28.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P13 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P14" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P14</span><h1>Mińsk Mazowiecki Dw. PKP – Kałuszyn Pocztowa (przez Moczydła)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-29.png" target="_blank" rel="noopener" aria-label="Rozkład linii P14, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-29.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P14 z powiatminski.pl"></a><a class="page-link" href="assets/image-30.png" target="_blank" rel="noopener" aria-label="Rozkład linii P14, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-30.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P14 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P15" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P15</span><h1>Mińsk Mazowiecki – Radoszyna / Ludwinów (przez Ignaców)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-31.png" target="_blank" rel="noopener" aria-label="Rozkład linii P15, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-31.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P15 z powiatminski.pl"></a><a class="page-link" href="assets/image-32.png" target="_blank" rel="noopener" aria-label="Rozkład linii P15, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-32.png" width="4200" height="2970" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P15 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P16" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P16</span><h1>Żebrówka-Pętla – PKP Mrozy (przez Kałuszyn)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-33.png" target="_blank" rel="noopener" aria-label="Rozkład linii P16, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-33.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P16 z powiatminski.pl"></a><a class="page-link" href="assets/image-34.png" target="_blank" rel="noopener" aria-label="Rozkład linii P16, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-34.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P16 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P17" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P17</span><h1>Mińsk Mazowiecki – Strachomin / Latowicz / Redzyńskie / Kamionka (przez Siennicę)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-35.png" target="_blank" rel="noopener" aria-label="Rozkład linii P17, strona 1 z 5 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-35.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 5 rozkładu PDF linii P17 z powiatminski.pl"></a><a class="page-link" href="assets/image-36.png" target="_blank" rel="noopener" aria-label="Rozkład linii P17, strona 2 z 5 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-36.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 5 rozkładu PDF linii P17 z powiatminski.pl"></a><a class="page-link" href="assets/image-37.png" target="_blank" rel="noopener" aria-label="Rozkład linii P17, strona 3 z 5 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-37.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 3 z 5 rozkładu PDF linii P17 z powiatminski.pl"></a><a class="page-link" href="assets/image-38.png" target="_blank" rel="noopener" aria-label="Rozkład linii P17, strona 4 z 5 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-38.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 4 z 5 rozkładu PDF linii P17 z powiatminski.pl"></a><a class="page-link" href="assets/image-39.png" target="_blank" rel="noopener" aria-label="Rozkład linii P17, strona 5 z 5 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-39.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 5 z 5 rozkładu PDF linii P17 z powiatminski.pl"></a></div></section>
+<section class="wrap wide detail" id="detail-P18" hidden><div class="detail-head"><button class="back" data-back type="button">‹ Wszystkie linie</button><div class="detail-title"><span class="badge">P18</span><h1>Kluki-Pętla – Chmielew (przez Mińsk Mazowiecki)</h1></div></div><div class="pages"><a class="page-link" href="assets/image-40.png" target="_blank" rel="noopener" aria-label="Rozkład linii P18, strona 1 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-40.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 1 z 2 rozkładu PDF linii P18 z powiatminski.pl"></a><a class="page-link" href="assets/image-41.png" target="_blank" rel="noopener" aria-label="Rozkład linii P18, strona 2 z 2 — stuknij, żeby otworzyć na cały ekran i powiększyć palcami"><img class="pdf-img" src="assets/image-41.png" width="3509" height="2480" loading="lazy" alt="Prawdziwa strona 2 z 2 rozkładu PDF linii P18 z powiatminski.pl"></a></div></section>
+<div class="viewer" id="viewer" hidden role="dialog" aria-modal="true" aria-label="Podgląd rozkładu">
+<img class="viewer-img" id="viewer-img" alt="" draggable="false">
+<button class="viewer-close" id="viewer-close" type="button" aria-label="Zamknij podgląd">✕ Zamknij</button>
+</div>
+<script>
+var DATA = [{"code": "P01", "route": "Mińsk Mazowiecki Dw. PKP – Cisówka-Pętla (przez Cygankę)", "pages": 2, "valid": "02.01.2027"}, {"code": "P02", "route": "Okuniew – Rynia / Dobre-Rynek (przez Stanisławów)", "pages": 2, "valid": "02.01.2027"}, {"code": "P03", "route": "Okuniew – Michałów-Pętla (przez Halinów)", "pages": 2, "valid": "02.01.2027"}, {"code": "P04", "route": "Mińsk Mazowiecki Dw. PKP – Wólka Piecząca (przez Rządzę)", "pages": 2, "valid": "02.01.2027"}, {"code": "P05", "route": "Mińsk Mazowiecki Dw. PKP – Nowy Starogród (przez Siennicę)", "pages": 2, "valid": "04.01.2027"}, {"code": "P06", "route": "Mińsk Mazowiecki Dw. PKP – PKP Cisie (przez Dębe Wielkie)", "pages": 2, "valid": "04.01.2027"}, {"code": "P07", "route": "Mińsk Mazowiecki Dw. PKP – Dobre-Rynek (przez Czarnogłów)", "pages": 2, "valid": "02.01.2027"}, {"code": "P08", "route": "Mińsk Mazowiecki Dw. PKP – Garczyn Mały / Kałuszyn Pocztowa (przez Leonów)", "pages": 2, "valid": "02.01.2027"}, {"code": "P09", "route": "Mińsk Mazowiecki Dw. PKP – Pęclin (przez Dębe Wielkie)", "pages": 2, "valid": "02.01.2027"}, {"code": "P10", "route": "Mińsk Mazowiecki Dw. PKP – Dębowce / Redzyńskie / Latowicz / Podskwarne (przez Zglechów)", "pages": 2, "valid": "02.01.2027"}, {"code": "P11", "route": "Mińsk Mazowiecki Dw. PKP – Dobre-Rynek (przez Mistów)", "pages": 2, "valid": "01.01.2027"}, {"code": "P12", "route": "Mińsk Mazowiecki Dw. PKP – Wołomin Dw. PKP / Stanisławów-Rynek (przez Brzóze)", "pages": 2, "valid": "02.01.2027"}, {"code": "P13", "route": "Mińsk Mazowiecki Dw. PKP – Kałuszyn Pocztowa (przez Mrozy)", "pages": 2, "valid": "04.01.2027"}, {"code": "P14", "route": "Mińsk Mazowiecki Dw. PKP – Kałuszyn Pocztowa (przez Moczydła)", "pages": 2, "valid": "04.01.2027"}, {"code": "P15", "route": "Mińsk Mazowiecki – Radoszyna / Ludwinów (przez Ignaców)", "pages": 2, "valid": "04.01.2027"}, {"code": "P16", "route": "Żebrówka-Pętla – PKP Mrozy (przez Kałuszyn)", "pages": 2, "valid": "04.01.2027"}, {"code": "P17", "route": "Mińsk Mazowiecki – Strachomin / Latowicz / Redzyńskie / Kamionka (przez Siennicę)", "pages": 5, "valid": "01.01.2027 / 04.01.2027"}, {"code": "P18", "route": "Kluki-Pętla – Chmielew (przez Mińsk Mazowiecki)", "pages": 2, "valid": "02.01.2027"}];
+var app = document.getElementById('app');
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function plural(n,a,b,c){return n===1?a:(n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?b:c);}
+
+function renderHome(){
+  var html='<h1>Rozkłady jazdy PGZTPPM</h1><div class="line-list">';
+  DATA.forEach(function(L){
+    html+='<button class="line-card" data-line="'+L.code+'" type="button"><span class="badge">'+L.code+'</span>'
+      +'<span class="line-main"><span class="line-route">'+esc(L.route)+'</span>'
+      +'<span class="line-meta" style="display:block">Rozkład PDF ważny od '+L.valid+' \u2022 '+L.pages+' '
+      +plural(L.pages,'strona','strony','stron')+'</span></span>'
+      +'<span class="chev">\u203a</span></button>';
+  });
+  html+='</div>';
+  app.innerHTML=html;
+  Array.prototype.forEach.call(app.querySelectorAll('[data-line]'),function(b){
+    b.addEventListener('click',function(){ showDetail(b.getAttribute('data-line')); });
+  });
+}
+
+function showDetail(code){
+  app.hidden=true;
+  Array.prototype.forEach.call(document.querySelectorAll('.detail'),function(s){
+    s.hidden = s.id !== 'detail-'+code;
+  });
+  window.scrollTo(0,0);
+}
+function showHome(){
+  Array.prototype.forEach.call(document.querySelectorAll('.detail'),function(s){ s.hidden=true; });
+  app.hidden=false;
+  window.scrollTo(0,0);
+}
+Array.prototype.forEach.call(document.querySelectorAll('[data-back]'),function(b){
+  b.addEventListener('click',showHome);
+});
+/* kliknięcie zdjęcia otwiera podgląd na cały ekran w tej samej apce
+   (bez przechodzenia na inną stronę); w podglądzie powiększasz palcami,
+   przesuwasz palcem, dwukrotne stuknięcie powiększa/pomniejsza */
+var viewer=document.getElementById('viewer');
+var viewerImg=document.getElementById('viewer-img');
+var viewerClose=document.getElementById('viewer-close');
+var vScale=1, vX=0, vY=0, lastFocus=null;
+var vAspect=2339/1653, fitW=0, fitH=0;
+var pointers={}, pinchDist=0, lastTapTime=0, lastTapX=0, lastTapY=0, downTime=0, downX=0, downY=0, moved=false;
+
+/* rozmiar zdjęcia dopasowany do ekranu (skala 1) */
+function vFit(){
+  fitW=Math.min(viewer.clientWidth,viewer.clientHeight*vAspect);
+  fitH=fitW/vAspect;
+}
+/* powiększamy prawdziwy rozmiar zdjęcia, a nie rozciągamy małą kopię —
+   dzięki temu przeglądarka rysuje je z pełnej rozdzielczości i jest ostre */
+function vApply(anim){
+  viewerImg.classList.toggle('anim',!!anim);
+  var w=fitW*vScale, h=fitH*vScale;
+  viewerImg.style.width=w+'px';
+  viewerImg.style.height=h+'px';
+  viewerImg.style.transform='translate('+((viewer.clientWidth-w)/2+vX)+'px,'
+    +((viewer.clientHeight-h)/2+vY)+'px)';
+}
+function vClamp(){
+  if(vScale<=1){ vScale=1; vX=0; vY=0; return; }
+  var maxX=Math.max(0,(fitW*vScale-viewer.clientWidth)/2);
+  var maxY=Math.max(0,(fitH*vScale-viewer.clientHeight)/2);
+  vX=Math.max(-maxX,Math.min(maxX,vX));
+  vY=Math.max(-maxY,Math.min(maxY,vY));
+}
+function vZoomAt(newScale,fx,fy){
+  newScale=Math.max(1,Math.min(4,newScale));
+  var cx=viewer.clientWidth/2, cy=viewer.clientHeight/2;
+  var ratio=newScale/vScale;
+  vX=(fx-cx)-ratio*((fx-cx)-vX);
+  vY=(fy-cy)-ratio*((fy-cy)-vY);
+  vScale=newScale;
+  vClamp();
+}
+function openViewer(img,link){
+  lastFocus=link||null;
+  /* ten sam adres, z którego zdjęcie faktycznie się wczytało */
+  viewerImg.src=img.currentSrc||img.src;
+  viewerImg.alt=img.alt||'';
+  viewer.setAttribute('aria-label',img.alt||'Podgląd rozkładu');
+  var aw=parseFloat(img.getAttribute('width')), ah=parseFloat(img.getAttribute('height'));
+  if(aw>0&&ah>0) vAspect=aw/ah;
+  vScale=1; vX=0; vY=0; pointers={}; pinchDist=0;
+  viewer.hidden=false;
+  document.body.style.overflow='hidden';
+  vFit();
+  vApply(false);
+  viewerClose.focus();
+}
+function closeViewer(){
+  viewer.hidden=true;
+  document.body.style.overflow='';
+  vScale=1; vX=0; vY=0; pointers={}; pinchDist=0;
+  vApply(false);
+  if(lastFocus) lastFocus.focus();
+}
+Array.prototype.forEach.call(document.querySelectorAll('.page-link'),function(link){
+  link.addEventListener('click',function(e){
+    e.preventDefault();
+    var img=link.querySelector('img');
+    if(img) openViewer(img,link);
+  });
+});
+viewerClose.addEventListener('click',closeViewer);
+document.addEventListener('keydown',function(e){
+  if(!viewer.hidden&&e.key==='Escape') closeViewer();
+});
+viewer.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+
+function pointerList(){
+  var out=[]; for(var id in pointers) out.push(pointers[id]); return out;
+}
+viewer.addEventListener('pointerdown',function(e){
+  if(e.target===viewerClose) return;
+  viewer.setPointerCapture(e.pointerId);
+  pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+  var pts=pointerList();
+  if(pts.length===1){ downTime=Date.now(); downX=e.clientX; downY=e.clientY; moved=false; }
+  if(pts.length===2){
+    pinchDist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    moved=true;
+  }
+  viewerImg.classList.remove('anim');
+});
+viewer.addEventListener('pointermove',function(e){
+  var prev=pointers[e.pointerId];
+  if(!prev) return;
+  var dx=e.clientX-prev.x, dy=e.clientY-prev.y;
+  pointers[e.pointerId]={x:e.clientX,y:e.clientY};
+  var pts=pointerList();
+  if(pts.length===2){
+    var dist=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
+    var midX=(pts[0].x+pts[1].x)/2, midY=(pts[0].y+pts[1].y)/2;
+    if(pinchDist>0) vZoomAt(vScale*dist/pinchDist,midX,midY);
+    pinchDist=dist;
+    vApply(false);
+  }else if(pts.length===1){
+    if(Math.abs(e.clientX-downX)>8||Math.abs(e.clientY-downY)>8) moved=true;
+    if(vScale>1){
+      vX+=dx; vY+=dy; vClamp(); vApply(false);
+    }
+  }
+});
+function pointerEnd(e){
+  var wasPinch=pointerList().length===2;
+  delete pointers[e.pointerId];
+  if(pointerList().length<2) pinchDist=0;
+  if(wasPinch||moved||Date.now()-downTime>350) return;
+  /* stuknięcie: drugie szybkie stuknięcie powiększa albo pomniejsza */
+  var now=Date.now();
+  if(now-lastTapTime<350&&Math.abs(e.clientX-lastTapX)<40&&Math.abs(e.clientY-lastTapY)<40){
+    lastTapTime=0;
+    if(vScale>1){ vScale=1; vX=0; vY=0; }
+    else vZoomAt(2.5,e.clientX,e.clientY);
+    vApply(true);
+  }else{
+    lastTapTime=now; lastTapX=e.clientX; lastTapY=e.clientY;
+  }
+}
+viewer.addEventListener('pointerup',pointerEnd);
+viewer.addEventListener('pointercancel',function(e){
+  delete pointers[e.pointerId]; pinchDist=0;
+});
+viewer.addEventListener('wheel',function(e){
+  e.preventDefault();
+  vZoomAt(vScale*(e.deltaY<0?1.15:1/1.15),e.clientX,e.clientY);
+  vApply(false);
+},{passive:false});
+window.addEventListener('resize',function(){
+  if(!viewer.hidden){ vFit(); vClamp(); vApply(false); }
+});
+renderHome();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));}</script>
+</body>
+</html>
